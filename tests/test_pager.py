@@ -1,5 +1,6 @@
 import io
 import sys
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -27,6 +28,7 @@ def unavailable(facts):
 def row(outage_id, service, upstream=""):
     return {
         "outage_id": outage_id,
+        "city": "Testville",
         "service": service,
         "timestamp": "2026-01-01T10:00:00",
         "severity": "ERROR",
@@ -42,29 +44,52 @@ class PageTest(unittest.TestCase):
 
     def test_out_01_page(self):
         page = build_page(self.rows, "OUT-01", TEAMS, says("eta-routing"))
-        self.assertEqual(page["cause_service"], "eta-routing")
-        self.assertEqual(page["team"], "Routing and ETA On-Call")
-        self.assertEqual(page["first_error_time"], "2026-08-17T18:02:11")
-        self.assertEqual(page["top_error_code"], "ERR_ROUTE_COMPUTE_FAILED")
+        expected = {
+            "outage_id": "OUT-01",
+            "city": "Chicago",
+            "causing_service": "eta-routing",
+            "owning_team": "Maps & ETA",
+            "on_call_contact": "Tomas Lindqvist",
+            "first_error_timestamp": "2026-08-17T18:02:11",
+            "error_count": 28,
+            "top_error_code": "ERR_ROUTE_COMPUTE_FAILED",
+            "unmapped": False,
+        }
+        self.assertEqual({name: page[name] for name in expected}, expected)
         text = format_page(page)
         self.assertIn("eta-routing -> maps-geocode (17 of 28 errors)", text)
-        self.assertIn("agrees on eta-routing", text)
-        self.assertRegex(text, r"Time to page: +\d+\.\d\d seconds")
+        self.assertIn("Agrees on eta-routing", text)
+        self.assertRegex(text, r"seconds: +\d+\.\d\d")
 
     def test_rule_wins_and_disagreement_is_shown(self):
         page = build_page(self.rows, "OUT-01", TEAMS, says("maps-geocode"))
-        self.assertEqual(page["team"], "Routing and ETA On-Call")
+        self.assertEqual(page["owning_team"], "Maps & ETA")
         self.assertIn("DISAGREES, suspects maps-geocode", format_page(page))
 
     def test_page_still_goes_out_without_the_model(self):
         page = build_page(self.rows, "OUT-01", TEAMS, unavailable)
-        self.assertEqual(page["cause_service"], "eta-routing")
-        self.assertIn("no answer. The model is busy.", format_page(page))
+        self.assertEqual(page["causing_service"], "eta-routing")
+        self.assertIn("No answer. The model is busy.", format_page(page))
 
     def test_unknown_service_uses_fallback(self):
         page = build_page([row("OUT-02", "new-service")], "OUT-02", TEAMS, unavailable)
-        self.assertEqual(page["team"], TEAMS["fallback"])
-        self.assertRegex(format_page(page), r"Upstream link: +none")
+        self.assertEqual(page["owning_team"], "Platform Reliability")
+        self.assertTrue(page["on_call_contact"])
+        self.assertIn("UNMAPPED SERVICE: new-service", format_page(page))
+        self.assertRegex(format_page(page), r"upstream_link: +none")
+
+    def test_slow_model_does_not_hold_up_the_page(self):
+        def slow(facts):
+            time.sleep(5)
+
+        page = build_page(self.rows, "OUT-01", TEAMS, slow, limit=0.1)
+        self.assertEqual(page["causing_service"], "eta-routing")
+        self.assertIn("No reply within", page["model_check"])
+        self.assertLess(page["seconds"], 2)
+
+    def test_unexpected_model_problem_does_not_stop_the_page(self):
+        page = build_page(self.rows, "OUT-01", TEAMS, lambda facts: 1 / 0)
+        self.assertIn("ZeroDivisionError", page["model_check"])
 
     def test_outage_without_logs_is_not_paged(self):
         with self.assertRaises(NoErrorsFound):
@@ -88,8 +113,9 @@ class PracticeLogTest(unittest.TestCase):
                 most = max(facts["services"], key=lambda s: s["error_count"])
                 self.assertEqual(most["service"], loudest)
                 page = build_page(rows, outage_id, TEAMS, unavailable)
-                self.assertEqual(page["cause_service"], cause)
-                self.assertEqual(page["team"], TEAMS.get(cause, TEAMS["fallback"]))
+                self.assertEqual(page["causing_service"], cause)
+                owner = TEAMS.get(cause, TEAMS["fallback"])
+                self.assertEqual(page["owning_team"], owner["team"])
 
 
 class CommandTest(unittest.TestCase):

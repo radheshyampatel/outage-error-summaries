@@ -2,12 +2,9 @@
 
 import argparse
 import sys
-from pathlib import Path
 
 from . import NoErrorsFound, build_page, format_page, load_team_map, read_logs
-
-OUTAGES = [f"OUT-{number:02d}" for number in range(1, 7)]
-TEAM_MAP = Path(__file__).resolve().parents[1] / "team_map.json"
+from .config import OUTAGES, TEAM_MAP
 
 
 def main():

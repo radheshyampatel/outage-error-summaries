@@ -6,17 +6,15 @@ same facts without being told the rule-based suspect.
 
 import argparse
 import json
-import os
 import urllib.error
 import urllib.request
 from collections import Counter
 
+from .config import KEY_NAME, read_key, read_model
 from .summaries import COUNTED_SEVERITIES, read_logs, summarize
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-KEY_NAME = "OPENROUTER_API_KEY"
-MODEL_NAME = "OPENROUTER_MODEL"
-TIMEOUT_SECONDS = 60
+TIMEOUT_SECONDS = 40
 
 INSTRUCTIONS = """You help an on-call engineer find the service that most likely caused an outage.
 Use only the facts provided. The counts are already correct, so do not recount them.
@@ -91,14 +89,6 @@ def early_warnings(rows, suspect):
                 }
             )
     return result
-
-
-def read_setting(name):
-    """Return a setting from the environment, or raise ModelError."""
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise ModelError(f"{name} is not set in the environment.")
-    return value
 
 
 def build_request(facts, model):
@@ -181,8 +171,10 @@ def parse_reply(reply, services):
 
 def ask_model(facts, send=send_request):
     """Return the model's checked answer."""
-    key, model = read_setting(KEY_NAME), read_setting(MODEL_NAME)
-    reply = send(build_request(facts, model), key)
+    key = read_key()
+    if not key:
+        raise ModelError(f"{KEY_NAME} is not set in the environment.")
+    reply = send(build_request(facts, read_model()), key)
     return parse_reply(reply, [s["service"] for s in facts["services"]])
 
 

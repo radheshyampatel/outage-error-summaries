@@ -7,9 +7,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from outage_pager.config import KEY_NAME, MODEL_NAME, read_model
 from outage_pager.cause import (
-    KEY_NAME,
-    MODEL_NAME,
     ModelError,
     ask_model,
     build_facts,
@@ -139,12 +138,15 @@ class ModelTest(unittest.TestCase):
         ask_model(self.facts, send)
         self.assertEqual(sent, {"model": "fake-model", "key": "fake-key"})
 
-    def test_missing_setting_still_gives_facts(self):
-        for name in (KEY_NAME, MODEL_NAME):
-            with self.subTest(name), patch.dict(os.environ, {name: ""}):
-                with self.assertRaises(ModelError) as caught:
-                    ask_model(self.facts, fake_send())
-                self.assertIn(name, str(caught.exception))
+    def test_model_falls_back_to_the_settings_file(self):
+        self.assertEqual(read_model(), "fake-model")
+        with patch.dict(os.environ, {MODEL_NAME: ""}):
+            self.assertIn("/", read_model())
+
+    def test_missing_key_still_gives_facts(self):
+        with patch.dict(os.environ, {KEY_NAME: ""}):
+            with self.assertRaises(ModelError) as caught:
+                ask_model(self.facts, fake_send())
         report = format_report(self.facts, self.suspect, problem=str(caught.exception))
         self.assertIn("routing: first error", report)
         self.assertIn("is not set", report)

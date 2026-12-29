@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outage pager</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#eef1f4, #14181d);
+    --card: light-dark(#ffffff, #1d232a);
+    --text: light-dark(#18212b, #e8edf2);
+    --muted: light-dark(#566473, #9dabb9);
+    --line: light-dark(#d8dee5, #323b45);
+    --accent: light-dark(#0b5a8f, #7cc0ee);
+    --on-accent: light-dark(#ffffff, #10202c);
+    --warn: light-dark(#8a4b00, #f2b866);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; }
+  h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+  h2 { margin: 0; font-size: 1.6rem; line-height: 1.25; }
+  form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: 1.25rem; }
+  select, button { font: inherit; padding: .5rem .9rem; border-radius: 6px; border: 1px solid var(--line); }
+  select { background: var(--card); color: var(--text); }
+  button { background: var(--accent); color: var(--on-accent); border-color: transparent;
+           font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #status { color: var(--muted); min-height: 1.5em; margin: 0 0 .75rem; }
+  #status.problem { color: var(--warn); font-weight: 600; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; }
+  article p { margin: .25rem 0 0; color: var(--muted); }
+  #unmapped { color: var(--warn); font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; margin: 1.25rem 0 0;
+       padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  #fields dd { font-weight: 600; }
+  @media (max-width: 34rem) {
+    dl { grid-template-columns: 1fr; gap: 0; }
+    dd { margin-bottom: .75rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Outage pager</h1>
+  <form id="form">
+    <label for="outage">Outage</label>
+    <select id="outage">
+      <option>OUT-01</option><option>OUT-02</option><option>OUT-03</option>
+      <option>OUT-04</option><option>OUT-05</option><option>OUT-06</option>
+    </select>
+    <button id="run">Run</button>
+  </form>
+  <p id="status" role="status">Choose an outage and click Run.</p>
+  <article id="page" hidden>
+    <h2 id="who"></h2>
+    <p id="why"></p>
+    <p id="unmapped" hidden>Unmapped service: it is not in the team map, so this goes to the fallback team.</p>
+    <dl id="fields"></dl>
+    <dl id="extras"></dl>
+  </article>
+</main>
+<script>
+  const FIELDS = ["outage_id", "city", "causing_service", "owning_team",
+                  "on_call_contact", "first_error_timestamp", "error_count"];
+  const EXTRAS = { upstream_link: "Upstream link", top_error_code: "Top error code",
+                   model_check: "Model check" };
+  const $ = (id) => document.getElementById(id);
+
+  function addRow(list, name, value) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name;
+    dd.textContent = value;
+    list.append(dt, dd);
+  }
+
+  function showStatus(text, isProblem = false) {
+    $("status").textContent = text;
+    $("status").classList.toggle("problem", isProblem);
+  }
+
+  function showPage(page, seconds) {
+    $("who").textContent = `Page ${page.on_call_contact}, ${page.owning_team}`;
+    $("why").textContent = `Most likely cause: ${page.causing_service}. This is not confirmed.`;
+    $("unmapped").hidden = !page.unmapped;
+    $("fields").replaceChildren();
+    $("extras").replaceChildren();
+    for (const name of FIELDS) addRow($("fields"), name, page[name]);
+    for (const name in EXTRAS) addRow($("extras"), EXTRAS[name], page[name]);
+    addRow($("extras"), "Time from click", `${seconds.toFixed(2)} seconds`);
+    $("page").hidden = false;
+  }
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const outage = $("outage").value, started = performance.now();
+    $("run").disabled = $("outage").disabled = true;
+    $("page").hidden = true;
+    showStatus(`Working on ${outage}. This can take up to 45 seconds.`);
+    try {
+      const response = await fetch("/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ outage_id: outage }),
+      });
+      const reply = await response.json();
+      if (response.ok) {
+        showPage(reply, (performance.now() - started) / 1000);
+        showStatus(`${outage} is ready.`);
+      } else {
+        showStatus(reply.error, true);
+      }
+    } catch {
+      showStatus("Could not reach the pager. Check that it is still running in the terminal.", true);
+    } finally {
+      $("run").disabled = $("outage").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

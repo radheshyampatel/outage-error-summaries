@@ -1,9 +1,9 @@
 {
-  "dispatch-matching": "Dispatch and Matching On-Call",
-  "eta-routing": "Routing and ETA On-Call",
-  "rider-app-gateway": "Rider Gateway On-Call",
-  "maps-geocode": "Maps Platform On-Call",
-  "payment-auth": "Payments On-Call",
-  "rider-auth-session": "Rider Identity On-Call",
-  "fallback": "Incident Response On-Call"
+  "dispatch-matching": {"team": "Dispatch & Matching", "contact": "Aisha Bello"},
+  "eta-routing": {"team": "Maps & ETA", "contact": "Tomas Lindqvist"},
+  "maps-geocode": {"team": "Maps & ETA", "contact": "Mei Chen"},
+  "payment-auth": {"team": "Payments", "contact": "Rafael Moreno"},
+  "rider-auth-session": {"team": "Identity & Access", "contact": "Nadia Hassan"},
+  "rider-app-gateway": {"team": "Rider App", "contact": "Owen Fletcher"},
+  "fallback": {"team": "Platform Reliability", "contact": "Not provided - confirm with Priya Raman"}
 }
