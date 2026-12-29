@@ -15,14 +15,23 @@ Each summary row also shows the service's most common error code. If codes tie, 
 
 Failing first is a clue to the cause, not proof.
 
+## Cause finder
+
+`find_cause.py` picks the service with the earliest `ERROR` or `FATAL` in an outage, never the one with the most log lines. It then asks a model on OpenRouter to weigh the same facts, without telling it the rule's pick, and reports whether they agree. Early `WARN` rows from linked services are shown separately and never affect the pick.
+
+Result so far: [reports/OUT-01-note.md](reports/OUT-01-note.md)
+
 ## Run
 
 Needs Python 3.10 or newer. There are no other packages to install.
 
 ```bash
 python3 summarize.py data/uber_replayed_outage_error_logs.csv
+python3 find_cause.py data/uber_replayed_outage_error_logs.csv OUT-01
 python3 -m unittest discover tests
 ```
+
+To get the model's answer, copy `.env.example` to `.env` and add your OpenRouter key. Without a key, the facts and the rule's pick are still shown.
 
 Add `--output summaries/error_summaries.csv` to save the summary as a CSV file too. The current result is in [summaries/error_summaries.csv](summaries/error_summaries.csv).
 

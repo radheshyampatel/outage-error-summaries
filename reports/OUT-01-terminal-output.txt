@@ -1,0 +1,24 @@
+$ python3 -m unittest discover tests
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.003s
+
+OK
+
+$ python3 find_cause.py data/uber_replayed_outage_error_logs.csv OUT-01
+Outage OUT-01
+
+FACTS (ERROR and FATAL only)
+- eta-routing: first error 2026-08-17T18:02:11, 28 errors (maps-geocode 17, no upstream 11)
+- dispatch-matching: first error 2026-08-17T18:05:31, 46 errors (eta-routing 32, rider-auth-session 9, payment-auth 5, no upstream 0)
+- rider-app-gateway: first error 2026-08-17T18:05:36, 24 errors (dispatch-matching 20, rider-auth-session 4, no upstream 0)
+- maps-geocode: first error 2026-08-17T18:05:44, 11 errors (no upstream 11)
+- payment-auth: first error 2026-08-17T18:05:51, 11 errors (no upstream 11)
+- rider-auth-session: first error 2026-08-17T18:06:10, 11 errors (no upstream 11)
+
+EARLY WARNINGS (not counted as errors)
+- maps-geocode: 13 warnings, 2026-08-17T17:52:04 to 2026-08-17T17:58:17, highest latency 2630 ms
+
+RULE: most likely cause is eta-routing (earliest ERROR or FATAL)
+
+MODEL: no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
