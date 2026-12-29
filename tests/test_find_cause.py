@@ -7,8 +7,15 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import find_cause
-from find_cause import ModelError, ask_model, build_facts, build_request, format_report
+from outage_pager.cause import (
+    KEY_NAME,
+    MODEL_NAME,
+    ModelError,
+    ask_model,
+    build_facts,
+    build_request,
+    format_report,
+)
 
 
 def row(service, time, severity="ERROR", upstream="", latency="100", outage="OUT-09"):
@@ -85,7 +92,7 @@ class FactsTest(unittest.TestCase):
             build_facts(ROWS, "OUT-99")
 
     def test_request_does_not_reveal_the_rule(self):
-        body = build_request(self.facts)
+        body = build_request(self.facts, "fake-model")
         text = body["messages"][1]["content"]
         self.assertNotIn("rule", text.lower())
         self.assertNotIn("suspect", text.lower())
@@ -96,7 +103,7 @@ class FactsTest(unittest.TestCase):
 class ModelTest(unittest.TestCase):
     def setUp(self):
         self.facts, self.suspect = build_facts(ROWS, "OUT-09")
-        env = patch.dict(os.environ, {find_cause.KEY_NAME: "fake-key"})
+        env = patch.dict(os.environ, {KEY_NAME: "fake-key", MODEL_NAME: "fake-model"})
         env.start()
         self.addCleanup(env.stop)
 
@@ -122,15 +129,25 @@ class ModelTest(unittest.TestCase):
         with self.assertRaises(ModelError):
             ask_model(self.facts, fake_send(evidence="not a list"))
 
-    def test_missing_key_still_gives_facts(self):
-        with patch.dict(os.environ, {find_cause.KEY_NAME: ""}), patch.object(
-            find_cause, "ENV_FILE", Path("does-not-exist")
-        ):
-            with self.assertRaises(ModelError) as caught:
-                ask_model(self.facts, fake_send())
+    def test_key_and_model_come_from_the_environment(self):
+        sent = {}
+
+        def send(body, key):
+            sent.update(model=body["model"], key=key)
+            return fake_send()(body, key)
+
+        ask_model(self.facts, send)
+        self.assertEqual(sent, {"model": "fake-model", "key": "fake-key"})
+
+    def test_missing_setting_still_gives_facts(self):
+        for name in (KEY_NAME, MODEL_NAME):
+            with self.subTest(name), patch.dict(os.environ, {name: ""}):
+                with self.assertRaises(ModelError) as caught:
+                    ask_model(self.facts, fake_send())
+                self.assertIn(name, str(caught.exception))
         report = format_report(self.facts, self.suspect, problem=str(caught.exception))
         self.assertIn("routing: first error", report)
-        self.assertIn("is missing", report)
+        self.assertIn("is not set", report)
 
 
 if __name__ == "__main__":

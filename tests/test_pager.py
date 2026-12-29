@@ -1,0 +1,98 @@
+import io
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from outage_pager import NoErrorsFound, build_page, format_page, load_team_map, read_logs
+from outage_pager import __main__ as cli
+from outage_pager.cause import ModelError
+
+LOG = ROOT / "data" / "uber_replayed_outage_error_logs.csv"
+TEAMS = load_team_map(ROOT / "team_map.json")
+
+
+def says(service):
+    return lambda facts: {"top_suspect": service}
+
+
+def unavailable(facts):
+    raise ModelError("The model is busy.")
+
+
+def row(outage_id, service, upstream=""):
+    return {
+        "outage_id": outage_id,
+        "service": service,
+        "timestamp": "2026-01-01T10:00:00",
+        "severity": "ERROR",
+        "error_code": "ERR_A",
+        "upstream_service": upstream,
+        "latency_ms": "100",
+    }
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        self.rows = read_logs(LOG)
+
+    def test_out_01_page(self):
+        page = build_page(self.rows, "OUT-01", TEAMS, says("eta-routing"))
+        self.assertEqual(page["cause_service"], "eta-routing")
+        self.assertEqual(page["team"], "Routing and ETA On-Call")
+        self.assertEqual(page["first_error_time"], "2026-08-17T18:02:11")
+        self.assertEqual(page["top_error_code"], "ERR_ROUTE_COMPUTE_FAILED")
+        text = format_page(page)
+        self.assertIn("eta-routing -> maps-geocode (17 of 28 errors)", text)
+        self.assertIn("agrees on eta-routing", text)
+        self.assertRegex(text, r"Time to page: +\d+\.\d\d seconds")
+
+    def test_rule_wins_and_disagreement_is_shown(self):
+        page = build_page(self.rows, "OUT-01", TEAMS, says("maps-geocode"))
+        self.assertEqual(page["team"], "Routing and ETA On-Call")
+        self.assertIn("DISAGREES, suspects maps-geocode", format_page(page))
+
+    def test_page_still_goes_out_without_the_model(self):
+        page = build_page(self.rows, "OUT-01", TEAMS, unavailable)
+        self.assertEqual(page["cause_service"], "eta-routing")
+        self.assertIn("no answer. The model is busy.", format_page(page))
+
+    def test_unknown_service_uses_fallback(self):
+        page = build_page([row("OUT-02", "new-service")], "OUT-02", TEAMS, unavailable)
+        self.assertEqual(page["team"], TEAMS["fallback"])
+        self.assertRegex(format_page(page), r"Upstream link: +none")
+
+    def test_outage_without_logs_is_not_paged(self):
+        with self.assertRaises(NoErrorsFound):
+            build_page(self.rows, "OUT-02", TEAMS, unavailable)
+
+
+class CommandTest(unittest.TestCase):
+    def run_cli(self, rows, *outages):
+        out, err = io.StringIO(), io.StringIO()
+        build = lambda *args: build_page(*args, ask=unavailable)
+        with patch.object(sys, "argv", ["outage_pager", "logs.csv", *outages]), patch.object(
+            cli, "read_logs", return_value=rows
+        ), patch.object(cli, "build_page", build), redirect_stdout(out), redirect_stderr(err):
+            code = cli.main()
+        return code, out.getvalue(), err.getvalue()
+
+    def test_one_page_for_each_of_the_six_outages(self):
+        rows = [row(f"OUT-0{n}", "maps-geocode") for n in range(1, 7)]
+        code, out, _ = self.run_cli(rows)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("OUTAGE PAGE"), 6)
+        for n in range(1, 7):
+            self.assertEqual(out.count(f"OUTAGE PAGE: OUT-0{n} "), 1)
+
+    def test_missing_outages_are_reported(self):
+        code, out, err = self.run_cli([row("OUT-01", "maps-geocode")])
+        self.assertEqual((code, out.count("OUTAGE PAGE"), err.count("NOT PAGED")), (1, 1, 5))
+
+
+if __name__ == "__main__":
+    unittest.main()

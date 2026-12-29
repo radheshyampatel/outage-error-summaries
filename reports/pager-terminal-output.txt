@@ -1,0 +1,23 @@
+$ python3 -m unittest discover tests
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.009s
+
+OK
+
+$ python3 -m outage_pager data/uber_replayed_outage_error_logs.csv
+===== OUTAGE PAGE: OUT-01 =====
+Page to:        Routing and ETA On-Call
+Cause service:  eta-routing (most likely, not confirmed)
+Earliest error: 2026-08-17T18:02:11
+Upstream link:  eta-routing -> maps-geocode (17 of 28 errors)
+Top error code: ERR_ROUTE_COMPUTE_FAILED
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   1.00 seconds
+
+NOT PAGED: No ERROR or FATAL rows found for OUT-02.
+NOT PAGED: No ERROR or FATAL rows found for OUT-03.
+NOT PAGED: No ERROR or FATAL rows found for OUT-04.
+NOT PAGED: No ERROR or FATAL rows found for OUT-05.
+NOT PAGED: No ERROR or FATAL rows found for OUT-06.
+(exit code 1)

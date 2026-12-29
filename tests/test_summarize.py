@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from summarize import read_logs, summarize
+from outage_pager.summaries import read_logs, summarize
 
 
 def row(outage_id, service, time, severity="ERROR", code="ERR_A"):

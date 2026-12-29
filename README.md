@@ -21,6 +21,16 @@ Failing first is a clue to the cause, not proof.
 
 Result so far: [reports/OUT-01-note.md](reports/OUT-01-note.md)
 
+## Outage pager
+
+`outage_pager` prints one page per outage: the likely cause, earliest error, upstream link, top error code, owning team and time taken. The team comes from `team_map.json`; unknown services go to `fallback`.
+
+The rule picks the cause. The model is a second opinion: if it disagrees or doesn't answer, the page still goes out and says so. An outage with no errors in the log gets a "NOT PAGED" message, and the command exits with code 1.
+
+Result so far: [reports/pager-note.md](reports/pager-note.md)
+
+A web page can use `load_team_map`, `read_logs`, `build_page` and `format_page` from the same package.
+
 ## Run
 
 Needs Python 3.10 or newer. There are no other packages to install.
@@ -28,10 +38,19 @@ Needs Python 3.10 or newer. There are no other packages to install.
 ```bash
 python3 summarize.py data/uber_replayed_outage_error_logs.csv
 python3 find_cause.py data/uber_replayed_outage_error_logs.csv OUT-01
+python3 -m outage_pager data/uber_replayed_outage_error_logs.csv OUT-01
 python3 -m unittest discover tests
 ```
 
-To get the model's answer, copy `.env.example` to `.env` and add your OpenRouter key. Without a key, the facts and the rule's pick are still shown.
+Leave out `OUT-01` to run the pager on OUT-01 to OUT-06.
+
+The OpenRouter key and model id are read from environment variables only. To set them, copy `.env.example` to `.env`, add your key, then load it into your terminal:
+
+```bash
+set -a; source .env; set +a
+```
+
+Without them, the facts and the rule's pick are still shown.
 
 Add `--output summaries/error_summaries.csv` to save the summary as a CSV file too. The current result is in [summaries/error_summaries.csv](summaries/error_summaries.csv).
 
