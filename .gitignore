@@ -4,6 +4,7 @@ __pycache__/
 .DS_Store
 .env
 
-# Log data stays local
+# Data files stay local, except the replayed practice log
 *.csv
 *.xlsx
+!data/uber_replayed_outage_error_logs.csv

@@ -18,8 +18,8 @@ Failing first is a clue to the cause, not proof.
 Needs Python 3.10 or newer. There are no other packages to install.
 
 ```bash
-python3 summarize.py path/to/logs.csv
+python3 summarize.py data/uber_replayed_outage_error_logs.csv
 python3 -m unittest discover tests
 ```
 
-Put log files in `data/`. Git ignores CSV and Excel files, so logs are not published.
+The log in `data/` is a replayed practice export, not live data. Git ignores all other CSV and Excel files.
