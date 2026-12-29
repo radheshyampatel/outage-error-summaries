@@ -1,0 +1,9 @@
+{
+  "dispatch-matching": "Dispatch and Matching On-Call",
+  "eta-routing": "Routing and ETA On-Call",
+  "rider-app-gateway": "Rider Gateway On-Call",
+  "maps-geocode": "Maps Platform On-Call",
+  "payment-auth": "Payments On-Call",
+  "rider-auth-session": "Rider Identity On-Call",
+  "fallback": "Incident Response On-Call"
+}
