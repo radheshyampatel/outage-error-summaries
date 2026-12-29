@@ -4,7 +4,7 @@
 
 **The model did not answer.** The free model, `z-ai/glm-5.3:free`, returned HTTP 429, so the page uses the rule (earliest `ERROR` or `FATAL`) and says so. The time includes that failed call. A real answer will probably take longer.
 
-**OUT-02 to OUT-06 are NOT PAGED.** The log file has 179 rows, all for OUT-01, so there is nothing to page on. The exit code is 1 because five outages had no page. Tests with made-up rows show that the pager prints one page for each of the six outages when there is data.
+**OUT-02 to OUT-06 are NOT PAGED.** The log file has 179 rows, all for OUT-01, so there is nothing to page on. The supplied export only holds OUT-01: a fresh download was identical, and no fuller export is available. The pager is ready to run all six once the data exists. The exit code is 1 because five outages had no page. Tests with made-up rows show that the pager prints one page for each of the six outages when there is data.
 
 Full output: [pager-terminal-output.txt](pager-terminal-output.txt)
 
