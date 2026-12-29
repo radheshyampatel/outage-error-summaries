@@ -54,4 +54,4 @@ Without them, the facts and the rule's pick are still shown.
 
 Add `--output summaries/error_summaries.csv` to save the summary as a CSV file too. The current result is in [summaries/error_summaries.csv](summaries/error_summaries.csv).
 
-The log in `data/` is a replayed practice export, not live data. Apart from that log and its summary, Git ignores CSV and Excel files.
+The log in `data/` is a replayed practice export, not live data. `data/practice_six_outages.csv` adds made-up rows for OUT-02 to OUT-06, marked `PRACTICE`, to show the pager handling six outages. Git ignores all other CSV and Excel files, apart from the saved summary.

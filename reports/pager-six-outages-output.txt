@@ -1,0 +1,58 @@
+# PRACTICE DATA: OUT-02 to OUT-06 are made-up rows. OUT-01 is the supplied replay log.
+
+$ python3 -m outage_pager data/practice_six_outages.csv
+===== OUTAGE PAGE: OUT-01 =====
+Page to:        Routing and ETA On-Call
+Cause service:  eta-routing (most likely, not confirmed)
+Earliest error: 2026-08-17T18:02:11
+Upstream link:  eta-routing -> maps-geocode (17 of 28 errors)
+Top error code: ERR_ROUTE_COMPUTE_FAILED
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   1.00 seconds
+
+===== OUTAGE PAGE: OUT-02 =====
+Page to:        Payments On-Call
+Cause service:  payment-auth (most likely, not confirmed)
+Earliest error: 2026-01-01T09:01:00
+Upstream link:  none
+Top error code: ERR_PAYMENT_DECLINED
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   0.61 seconds
+
+===== OUTAGE PAGE: OUT-03 =====
+Page to:        Rider Identity On-Call
+Cause service:  rider-auth-session (most likely, not confirmed)
+Earliest error: 2026-01-01T10:01:00
+Upstream link:  none
+Top error code: ERR_TOKEN_VALIDATION_FAILED
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   0.66 seconds
+
+===== OUTAGE PAGE: OUT-04 =====
+Page to:        Maps Platform On-Call
+Cause service:  maps-geocode (most likely, not confirmed)
+Earliest error: 2026-01-01T11:01:00
+Upstream link:  none
+Top error code: ERR_GEOCODE_LOOKUP_FAILED
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   0.63 seconds
+
+===== OUTAGE PAGE: OUT-05 =====
+Page to:        Dispatch and Matching On-Call
+Cause service:  dispatch-matching (most likely, not confirmed)
+Earliest error: 2026-01-01T12:01:00
+Upstream link:  dispatch-matching -> eta-routing (3 of 4 errors)
+Top error code: ERR_NO_DRIVERS_AVAILABLE
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   0.64 seconds
+
+===== OUTAGE PAGE: OUT-06 =====
+Page to:        Incident Response On-Call
+Cause service:  surge-pricing (most likely, not confirmed)
+Earliest error: 2026-01-01T13:01:00
+Upstream link:  none
+Top error code: ERR_INTERNAL_SERVER
+Model check:    no answer. The free model is busy or a request limit was reached. Try again later. (HTTP 429)
+Time to page:   0.63 seconds
+
+(exit code 0)

@@ -8,6 +8,8 @@
 
 Full output: [pager-terminal-output.txt](pager-terminal-output.txt)
 
+**Six-page practice run:** [pager-six-outages-output.txt](pager-six-outages-output.txt) shows a timed page for each of the six outages, but OUT-02 to OUT-06 in it are made-up practice data (`data/practice_six_outages.csv`), not real outages. In all six, the pager chose the first service to fail, not the loudest one. OUT-06 uses a service that isn't in the team map, so it goes to the fallback team. The model returned HTTP 429 each time, so these pages use the rule only.
+
 ## Key prompt
 
 This is the prompt given to Claude Code:

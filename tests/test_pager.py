@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 
 from outage_pager import NoErrorsFound, build_page, format_page, load_team_map, read_logs
 from outage_pager import __main__ as cli
-from outage_pager.cause import ModelError
+from outage_pager.cause import ModelError, build_facts
 
 LOG = ROOT / "data" / "uber_replayed_outage_error_logs.csv"
 TEAMS = load_team_map(ROOT / "team_map.json")
@@ -69,6 +69,27 @@ class PageTest(unittest.TestCase):
     def test_outage_without_logs_is_not_paged(self):
         with self.assertRaises(NoErrorsFound):
             build_page(self.rows, "OUT-02", TEAMS, unavailable)
+
+
+class PracticeLogTest(unittest.TestCase):
+    def test_each_outage_pages_the_first_to_fail_not_the_loudest(self):
+        rows = read_logs(ROOT / "data" / "practice_six_outages.csv")
+        expected = {
+            "OUT-01": ("eta-routing", "dispatch-matching"),
+            "OUT-02": ("payment-auth", "dispatch-matching"),
+            "OUT-03": ("rider-auth-session", "rider-app-gateway"),
+            "OUT-04": ("maps-geocode", "eta-routing"),
+            "OUT-05": ("dispatch-matching", "rider-app-gateway"),
+            "OUT-06": ("surge-pricing", "dispatch-matching"),
+        }
+        for outage_id, (cause, loudest) in expected.items():
+            with self.subTest(outage_id):
+                facts, _ = build_facts(rows, outage_id)
+                most = max(facts["services"], key=lambda s: s["error_count"])
+                self.assertEqual(most["service"], loudest)
+                page = build_page(rows, outage_id, TEAMS, unavailable)
+                self.assertEqual(page["cause_service"], cause)
+                self.assertEqual(page["team"], TEAMS.get(cause, TEAMS["fallback"]))
 
 
 class CommandTest(unittest.TestCase):
