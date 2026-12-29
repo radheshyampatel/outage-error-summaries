@@ -2,7 +2,7 @@
 
 A Python project that turns replayed outage error logs into one summary row per service, for each outage.
 
-**Status:** project setup only. The summary logic is not written yet.
+**Status:** the current log only contains `OUT-01`. The script groups by `outage_id`, so it can also handle a log with more outages.
 
 ## Summary rules
 
@@ -10,6 +10,8 @@ A Python project that turns replayed outage error logs into one summary row per 
 2. **Count:** one count per service, covering `ERROR` and `FATAL` together.
 3. **Grouping:** one row per `outage_id` and `service`.
 4. **Order:** within each outage, by first `ERROR` or `FATAL` time, earliest first. Ties go to the service with more errors.
+
+Each summary row also shows the service's most common error code. If codes tie, it shows the one that appeared first.
 
 Failing first is a clue to the cause, not proof.
 
@@ -22,4 +24,6 @@ python3 summarize.py data/uber_replayed_outage_error_logs.csv
 python3 -m unittest discover tests
 ```
 
-The log in `data/` is a replayed practice export, not live data. Git ignores all other CSV and Excel files.
+Add `--output summaries/error_summaries.csv` to save the summary as a CSV file too. The current result is in [summaries/error_summaries.csv](summaries/error_summaries.csv).
+
+The log in `data/` is a replayed practice export, not live data. Apart from that log and its summary, Git ignores CSV and Excel files.
