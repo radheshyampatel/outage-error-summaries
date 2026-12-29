@@ -24,6 +24,11 @@ Open http://127.0.0.1:8000, choose an outage and click **Run**. Press **Ctrl + C
 
 OUT-01 screenshot and comparison with the brief: [reports/web-page-note.md](reports/web-page-note.md)
 
+## Presentation
+
+- Slides: [presentation/outage-pager-slides.pdf](presentation/outage-pager-slides.pdf)
+- Script: [presentation/presentation-script.md](presentation/presentation-script.md)
+
 ## Summary rules
 
 1. **Rows counted:** keep only rows where `severity` is `ERROR` or `FATAL`. Drop `WARN` and `INFO` before any counting, even though they carry error codes and HTTP statuses.
